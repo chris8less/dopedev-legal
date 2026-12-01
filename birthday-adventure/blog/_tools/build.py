@@ -84,7 +84,8 @@ def inline(s):
 
 def render_body(body):
     """원고 규칙: 빈 줄 = 문단 묶음 사이, '■ ' = 소제목, '1. ' = 번호 목록,
-    '- ' = 점 목록, 'Q. 질문 — 답' = 묻고 답하기, '만든 사람:' = 글쓴이 줄."""
+    '- ' = 점 목록, 'Q. 질문 — 답' = 묻고 답하기, '만든 사람:' = 글쓴이 줄,
+    '[사진: 파일 | 대체글 | 설명]' = img/ 아래 사진(설명은 없어도 됨)."""
     out = []
     for block in re.split(r"\n\s*\n", body):
         lines = [l.rstrip() for l in block.splitlines() if l.strip()]
@@ -123,6 +124,18 @@ def render_body(body):
                     items.append(f'<dt>Q. {inline(q)}</dt><dd>{inline(a)}</dd>')
                     i += 1
                 out.append('<dl class="faq">' + "".join(items) + "</dl>")
+            elif l.startswith("[사진:") and l.endswith("]"):
+                flush()
+                parts = [x.strip() for x in l[4:-1].split("|")]
+                src, alt = parts[0], (parts[1] if len(parts) > 1 else "")
+                cap = parts[2] if len(parts) > 2 else ""
+                fig = (f'<figure style="margin:0"><img src="img/{e(src)}" alt="{e(alt)}" loading="lazy" '
+                       'style="display:block;max-width:100%;height:auto;border-radius:12px;margin:18px auto">')
+                if cap:
+                    fig += ('<figcaption style="font-size:13px;color:#8a7d70;text-align:center;margin-top:-10px">'
+                            f'{inline(cap)}</figcaption>')
+                out.append(fig + "</figure>")
+                i += 1
             elif l.startswith("만든 사람:"):
                 flush()
                 out.append(f'<p class="sign">{inline(l)}</p>')
